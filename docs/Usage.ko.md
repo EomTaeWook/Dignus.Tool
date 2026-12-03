@@ -206,15 +206,16 @@ Data의 열 이름이 `#`으로 시작하면 해당 열을 출력에서 제외�
 
 ### enum
 
-DLL에 정의된 `DirectionType` enum을 사용하는 예시입니다.
+1. 데이터 타입을 소유한 프로젝트에 C# enum과 사용할 멤버를 선언합니다.
+2. Define 시트의 `Name`을 enum 타입 이름과 일치시키고 `Type`을 `Enum`으로 지정합니다. `Count`와 `Required`는 해당 필드의 요구 사항에 맞게 설정합니다. enum 값은 Required가 FALSE여도 비울 수 없습니다.
+3. Data 시트의 해당 열에 숫자 대신 선언된 enum 멤버 이름을 입력합니다.
+4. enum이 선언된 프로젝트를 빌드합니다.
+5. `ReadAssemblyPath`가 새 enum 정의를 포함한 DLL을 가리키도록 설정합니다. DLL을 복사해서 사용하는 경우 빌드 결과로 갱신합니다. 자동 복사 대상도 변환기가 실제로 읽는 위치와 일치해야 합니다.
+6. [실행 순서](#실행-순서와-결과-확인)에 따라 ExcelToJson → JsonToCSharp 순서로 변환합니다.
 
-| Name | Count | Required | Type |
-| --- | ---: | --- | --- |
-| DirectionType | 1 | TRUE | enum |
+ExcelToJson은 DLL에서 enum 멤버 이름과 네임스페이스를 읽고, 데이터 JSON에는 멤버 이름을 문자열로 출력합니다. JsonToCSharp는 생성된 enum 참조 정보를 읽어 해당 enum 타입의 속성을 생성합니다.
 
-Data의 DirectionType 열에는 해당 enum에 정의된 `Left`, `Right` 같은 이름을 넣습니다. ExcelToJson의 `ReadAssemblyPath`에 enum이 들어 있는 DLL을 지정합니다.
-
-JSON에는 enum 이름이 문자열로 출력됩니다. JsonToCSharp는 `enumRef.json`에서 타입의 네임스페이스를 읽습니다. enum을 추가·변경했다면 정의가 반영된 DLL을 준비한 뒤 변환합니다. 변환 도구가 DLL을 빌드하지는 않습니다.
+enum을 추가·변경하면 정의 프로젝트 빌드와 입력 DLL 갱신을 먼저 진행합니다. 변환 도구가 해당 프로젝트를 자동으로 빌드하지는 않습니다.
 
 ### 다른 테이블 참조
 
