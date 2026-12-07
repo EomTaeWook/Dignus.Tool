@@ -298,11 +298,11 @@ JsonToCSharp는 필수 참조 필드에 원래 값과 `<필드명>Ref` 속성을
 | 생성 파일 | 역할 |
 | --- | --- |
 | `<테이블명>Template.cs` | 필드, 반복 목록, 필수 참조 속성 |
-| BaseTemplate.cs | Id·Name, Invalid(), MakeRefTemplate(), Combine() |
-| TemplateContainer.cs | Id·Name 조회와 데이터 보관 |
-| TemplateLoader.cs | 전체 JSON 로드·참조 연결 진입점, ITemplateDeserializer |
+| `Base<ClassNameSuffix>.cs` | `<ClassNameSuffix>Base` 기본 클래스(기본값 BaseTemplate.cs의 TemplateBase). Id·Name, Invalid(), Link<ClassNameSuffix>References(), Combine() |
+| `<ClassNameSuffix>Container.cs` | Id·Name 조회와 데이터 보관 |
+| `<ClassNameSuffix>Loader.cs` | 전체 JSON 로드·참조 연결 진입점, I<ClassNameSuffix>Deserializer |
 
-소비 프로젝트는 `ITemplateDeserializer` 구현을 제공하고 `TemplateLoader.Load(...)` 후 `TemplateLoader.MakeRefTemplate()`을 호출해 참조를 연결합니다. enum을 사용하면 역직렬화 구현도 문자열 enum을 처리해야 합니다.
+소비 프로젝트는 `ITemplateDeserializer` 구현을 제공하고 `TemplateLoader.Load(...)` 후 `TemplateLoader.InitializeTemplates()`(ClassNameSuffix가 Definition이면 `IDefinitionDeserializer`, `DefinitionLoader.InitializeDefinitions()`)을 호출해 참조를 연결합니다. enum을 사용하면 역직렬화 구현도 문자열 enum을 처리해야 합니다.
 
 기본 컨테이너는 로드할 때 사전에 데이터를 추가하므로 같은 데이터를 반복 로드하면 중복 키가 발생할 수 있습니다. Find가 대상을 찾지 못하면 Id가 -1인 새 템플릿을 반환하며 Invalid()로 확인합니다.
 

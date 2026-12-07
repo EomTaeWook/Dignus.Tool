@@ -12,6 +12,9 @@ namespace JsonToCSharp
         private readonly List<string> _usingNamespaceDatas = new List<string>();
         private readonly string _namespaceName;
         private readonly string _className;
+        private readonly string _classNameSuffix;
+        private readonly string _baseClassName;
+        private readonly string _containerClassName;
 
         private readonly VariablesContainer _variablesContainer;
         private readonly ICSharpTemplateFormat _templateFormat;
@@ -19,12 +22,18 @@ namespace JsonToCSharp
             List<string> usingNamespaceDatas,
             string namespaceName,
             string className,
+            string classNameSuffix,
+            string baseClassName,
+            string containerClassName,
             VariablesContainer variablesContainer)
         {
             this._templateFormat = csharpTemplateFormat;
             this._usingNamespaceDatas = usingNamespaceDatas;
             this._namespaceName = namespaceName;
             this._className = className;
+            this._classNameSuffix = classNameSuffix;
+            this._baseClassName = baseClassName;
+            this._containerClassName = containerClassName;
             this._variablesContainer = variablesContainer;
         }
         public string Build()
@@ -48,7 +57,8 @@ namespace JsonToCSharp
                 _className,
                 innerClassToString,
                 variablesToString,
-                innerFuntionToString);
+                innerFuntionToString,
+                _baseClassName);
 
             return classToStrings;
         }
@@ -82,7 +92,7 @@ namespace JsonToCSharp
                             sbVariables.AppendLine();
                             sbVariables.Append(TemplateParse.Parse(_templateFormat.VariablesListFormat,
                                                             "",
-                                                            member.RefVariable.RefTemplateName + Consts.TemplateName,
+                                                            member.RefVariable.RefTemplateName + _classNameSuffix,
                                                             member.RefVariable.Name));
                         }
                     }
@@ -98,7 +108,7 @@ namespace JsonToCSharp
                             sbVariables.AppendLine();
                             sbVariables.Append(Consts.Tab + TemplateParse.Parse(_templateFormat.VariableFormat,
                                                             "",
-                                                            member.RefVariable.RefTemplateName + Consts.TemplateName,
+                                                            member.RefVariable.RefTemplateName + _classNameSuffix,
                                                             member.RefVariable.Name));
                         }
                     }
@@ -147,7 +157,7 @@ namespace JsonToCSharp
                         sbVariables.AppendLine();
                         sbVariables.Append(TemplateParse.Parse(_templateFormat.VariablesListFormat,
                                                         "",
-                                                        item.RefVariable.RefTemplateName + Consts.TemplateName,
+                                                        item.RefVariable.RefTemplateName + _classNameSuffix,
                                                         item.RefVariable.Name));
                     }
                 }
@@ -164,7 +174,7 @@ namespace JsonToCSharp
                         sbVariables.AppendLine();
                         sbVariables.Append(TemplateParse.Parse(_templateFormat.VariableFormat,
                                                             "",
-                                                            item.RefVariable.RefTemplateName + Consts.TemplateName,
+                                                            item.RefVariable.RefTemplateName + _classNameSuffix,
                                                             item.RefVariable.Name));
                     }
                 }
@@ -200,8 +210,9 @@ namespace JsonToCSharp
                                            item.Parent.Name,
                                            item.RelateVariables.Name,
                                            item.Name,
-                                           item.RefTemplateName,
-                                           error));
+                                           item.RefTemplateName + _classNameSuffix,
+                                           error,
+                                           _containerClassName));
                     }
                     else
                     {
@@ -210,10 +221,11 @@ namespace JsonToCSharp
                         $"{parentName}{item.RelateVariables.Name}");
 
                         sb.Append(TemplateParse.Parse(_templateFormat.FindRefFormat,
-                            item.RefTemplateName,
+                            item.RefTemplateName + _classNameSuffix,
                             $"{parentName}{item.RelateVariables.Name}",
                             $"{parentName}{item.Name}",
-                            error));
+                            error,
+                            _containerClassName));
                     }
                 }
                 else if (item.RelateVariables.IsList == true)
@@ -226,9 +238,10 @@ namespace JsonToCSharp
                                            item.RelateVariables.Name,
                                            item.RelateVariables.Name + "Item",
                                            item.RelateVariables.Name + "Item",
-                                           item.RefTemplateName,
+                                           item.RefTemplateName + _classNameSuffix,
                                            item.Name,
-                                           error));
+                                           error,
+                                           _containerClassName));
                 }
                 else
                 {
@@ -237,10 +250,11 @@ namespace JsonToCSharp
                         $"{parentName}{item.RelateVariables.Name}");
 
                     sb.Append(TemplateParse.Parse(_templateFormat.FindRefFormat,
-                        item.RefTemplateName,
+                        item.RefTemplateName + _classNameSuffix,
                         $"{parentName}{item.RelateVariables.Name}",
                         $"{parentName}{item.Name}",
-                        error));
+                        error,
+                        _containerClassName));
                 }
 
                 if (i != _variablesContainer.RefVariableDatas.Count - 1)
@@ -251,7 +265,8 @@ namespace JsonToCSharp
 
             var functionString = TemplateParse.Parse(
                 _templateFormat.OverrideMakeRefTemplateFormat,
-                sb.ToString());
+                sb.ToString(),
+                _classNameSuffix);
             return functionString;
         }
         private string MakeNamespace()

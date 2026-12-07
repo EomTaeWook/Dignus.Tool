@@ -8,5 +8,7 @@
         public string ProjectPath { get; set; }
 
         public string Namespace { get; set; }
+
+        public string ClassNameSuffix { get; set; } = Shared.Consts.TemplateName;
     }
 }

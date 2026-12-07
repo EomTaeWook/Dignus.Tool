@@ -72,12 +72,22 @@ internal class Program
                     files.Add(file);
                 }
             }
+            var classNameSuffix = config.ClassNameSuffix;
+            if (string.IsNullOrEmpty(classNameSuffix) == true)
+            {
+                classNameSuffix = Consts.TemplateName;
+            }
+
             var generatorConfiguration = new GeneratorConfiguration()
             {
                 Namespace = $"{config.Namespace}.Generated",
                 UsingNamespace = usingNamespace,
                 GeneratedPath = config.GeneratedPath,
-                LoaderClassName = "TemplateLoader",
+                LoaderClassName = classNameSuffix + "Loader",
+                ClassNameSuffix = classNameSuffix,
+                BaseClassName = classNameSuffix + "Base",
+                ContainerClassName = classNameSuffix + "Container",
+                DeserializerInterfaceName = "I" + classNameSuffix + "Deserializer",
                 CSharpTemplateFormat = csharpTemplateFormat
             };
 

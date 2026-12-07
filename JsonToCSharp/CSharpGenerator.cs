@@ -11,11 +11,10 @@ namespace JsonToCSharp
     internal class CSharpGenerator
     {
         private const string Tab = "    ";
-        private const string GeneratedTemplateContainerLoad = "TemplateContainer<{0}>.Load(path, \"{1}.json\", deserializer);";
-        private const string GeneratedTemplateContainerLoadToFunc = "TemplateContainer<{0}>.Load(\"{1}.json\", funcLoadJson, deserializer);";
-        private const string GeneratedTemplateContainerMakeRefTemplate = "TemplateContainer<{0}>.MakeRefTemplate();";
-        private const string GeneratedTemplateContainerCombine = "TemplateContainer<{0}>.Combine();";
-        private const string GeneratedTemplateName = "{0}Template";
+        private const string GeneratedTemplateContainerLoad = "{2}<{0}>.Load(path, \"{1}.json\", deserializer);";
+        private const string GeneratedTemplateContainerLoadToFunc = "{2}<{0}>.Load(\"{1}.json\", funcLoadJson, deserializer);";
+        private const string GeneratedTemplateContainerMakeRefTemplate = "{1}<{0}>.Link{2}References();";
+        private const string GeneratedTemplateContainerCombine = "{1}<{0}>.Combine();";
 
         private readonly GeneratorConfiguration _generatorConfiguration;
 
@@ -37,7 +36,7 @@ namespace JsonToCSharp
 
             List<Define> defines = JsonHelper.Deserialize<List<Define>>(json);
 
-            var templateName = string.Format(GeneratedTemplateName, fileName);
+            var templateName = fileName + _generatorConfiguration.ClassNameSuffix;
 
             var templateString = GetTemplateString(templateName, defines);
 
@@ -66,10 +65,10 @@ namespace JsonToCSharp
             }
 
             var baseTemplate = MakeBaseTemplate();
-            ExportGeneratedFile("BaseTemplate", baseTemplate);
+            ExportGeneratedFile("Base" + _generatorConfiguration.ClassNameSuffix, baseTemplate);
 
             var templateContainer = MakeTemplateContainer();
-            ExportGeneratedFile("TemplateContainer", templateContainer);
+            ExportGeneratedFile(_generatorConfiguration.ContainerClassName, templateContainer);
 
             foreach (var kv in _addedTemplate)
             {
@@ -82,12 +81,19 @@ namespace JsonToCSharp
 
         private string MakeBaseTemplate()
         {
-            return TemplateParse.Parse(_csharpTemplateFormat.TemplateBaseFormat, _generatorConfiguration.Namespace);
+            return TemplateParse.Parse(_csharpTemplateFormat.TemplateBaseFormat,
+                _generatorConfiguration.Namespace,
+                _generatorConfiguration.BaseClassName,
+                _generatorConfiguration.ClassNameSuffix);
         }
 
         private string MakeTemplateContainer()
         {
-            return TemplateParse.Parse(_csharpTemplateFormat.TemplateContainerFormat, _generatorConfiguration.Namespace);
+            return TemplateParse.Parse(_csharpTemplateFormat.TemplateContainerFormat,
+                _generatorConfiguration.Namespace,
+                _generatorConfiguration.BaseClassName,
+                _generatorConfiguration.ContainerClassName,
+                _generatorConfiguration.ClassNameSuffix);
         }
 
         private string MakeTemplateLoader()
@@ -101,43 +107,43 @@ namespace JsonToCSharp
             sb.AppendLine($"namespace {_generatorConfiguration.Namespace}");
             sb.AppendLine($"{{");
 
-            sb.AppendLine($"{Tab}public interface ITemplateDeserializer");
+            sb.AppendLine($"{Tab}public interface {_generatorConfiguration.DeserializerInterfaceName}");
             sb.AppendLine($"{Tab}{{");
-            sb.AppendLine($"{Tab}{Tab}IEnumerable<T> Deserialize<T>(string json) where T : TemplateBase, new();");
+            sb.AppendLine($"{Tab}{Tab}IEnumerable<T> Deserialize<T>(string json) where T : {_generatorConfiguration.BaseClassName}, new();");
             sb.AppendLine($"{Tab}}}");
 
             sb.AppendLine($"{Tab}public partial class {_generatorConfiguration.LoaderClassName}");
             sb.AppendLine($"{Tab}{{");
-            sb.AppendLine($"{Tab}{Tab}public static void Load(string path, ITemplateDeserializer deserializer)");
+            sb.AppendLine($"{Tab}{Tab}public static void Load(string path, {_generatorConfiguration.DeserializerInterfaceName} deserializer)");
             sb.AppendLine($"{Tab}{Tab}{{");
             foreach (var item in _addedTemplate)
             {
                 sb.Append($"{Tab}{Tab}{Tab}");
                 var jsonFileName = _jsonFileNameToMap[item.Key];
-                sb.AppendLine($"{string.Format(GeneratedTemplateContainerLoad, item.Key, jsonFileName)}");
+                sb.AppendLine($"{string.Format(GeneratedTemplateContainerLoad, item.Key, jsonFileName, _generatorConfiguration.ContainerClassName)}");
             }
             sb.AppendLine($"{Tab}{Tab}}}");
-            sb.AppendLine($"{Tab}{Tab}public static void Load(Func<string, string> funcLoadJson, ITemplateDeserializer deserializer)");
+            sb.AppendLine($"{Tab}{Tab}public static void Load(Func<string, string> funcLoadJson, {_generatorConfiguration.DeserializerInterfaceName} deserializer)");
             sb.AppendLine($"{Tab}{Tab}{{");
             foreach (var item in _addedTemplate)
             {
                 sb.Append($"{Tab}{Tab}{Tab}");
                 var jsonFileName = _jsonFileNameToMap[item.Key];
-                sb.AppendLine($"{string.Format(GeneratedTemplateContainerLoadToFunc, item.Key, jsonFileName)}");
+                sb.AppendLine($"{string.Format(GeneratedTemplateContainerLoadToFunc, item.Key, jsonFileName, _generatorConfiguration.ContainerClassName)}");
             }
             sb.AppendLine($"{Tab}{Tab}}}");
-            sb.AppendLine($"{Tab}{Tab}public static void MakeRefTemplate()");
+            sb.AppendLine($"{Tab}{Tab}public static void Initialize{_generatorConfiguration.ClassNameSuffix}s()");
             sb.AppendLine($"{Tab}{Tab}{{");
             foreach (var item in _addedTemplate)
             {
                 sb.Append($"{Tab}{Tab}{Tab}");
-                sb.AppendLine($"{string.Format(GeneratedTemplateContainerMakeRefTemplate, item.Key)}");
+                sb.AppendLine($"{string.Format(GeneratedTemplateContainerMakeRefTemplate, item.Key, _generatorConfiguration.ContainerClassName, _generatorConfiguration.ClassNameSuffix)}");
             }
             sb.AppendLine();
             foreach (var item in _addedTemplate)
             {
                 sb.Append($"{Tab}{Tab}{Tab}");
-                sb.AppendLine($"{string.Format(GeneratedTemplateContainerCombine, item.Key)}");
+                sb.AppendLine($"{string.Format(GeneratedTemplateContainerCombine, item.Key, _generatorConfiguration.ContainerClassName)}");
             }
 
             sb.AppendLine($"{Tab}{Tab}}}");
@@ -155,6 +161,9 @@ namespace JsonToCSharp
                 _generatorConfiguration.UsingNamespace,
                 _generatorConfiguration.Namespace,
                 className,
+                _generatorConfiguration.ClassNameSuffix,
+                _generatorConfiguration.BaseClassName,
+                _generatorConfiguration.ContainerClassName,
                 variablesContainer);
 
             return classGenerator.Build();

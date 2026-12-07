@@ -14,7 +14,8 @@
   "GeneratedPath": "..\\..\\Share\\DataContainer\\Generated",
   "ProjectPath": "",
   "Namespace": "DataContainer",
-  "CSharpTemplateFormatPath": ""
+  "CSharpTemplateFormatPath": "",
+  "ClassNameSuffix": "Template"
 }
 ```
 
@@ -24,6 +25,7 @@
 | GeneratedPath | 생성 C# 전용 폴더 |
 | Namespace | 생성 네임스페이스 접두사. 예시는 DataContainer.Generated |
 | ProjectPath | 기존 설정 항목이며 현재 생성 경로에서는 사용하지 않음 |
+| ClassNameSuffix | 테이블별 클래스·파일 이름 뒤에 붙일 말. 비우거나 생략하면 Template. Definition이면 `<테이블명>Definition`, 기본 클래스는 `DefinitionBase`, 컨테이너는 `DefinitionContainer`, 로더는 `DefinitionLoader`, 인터페이스는 `IDefinitionDeserializer`, 참조 연결은 `LinkDefinitionReferences()`, 로더 초기화는 `InitializeDefinitions()`, 상수는 `InvalidDefinitionId` |
 | CSharpTemplateFormatPath | 기본 형식을 사용하려면 빈 문자열 |
 
 ## 실행과 결과
@@ -38,12 +40,12 @@ Release는 작업 디렉터리의 `config.json`, Debug는 작업 디렉터리 �
 
 | 생성 파일 | 역할 |
 | --- | --- |
-| `<테이블명>Template.cs` | 필드, 반복 목록, 필수 참조 속성 |
-| BaseTemplate.cs | Id·Name과 기본 동작 |
-| TemplateContainer.cs | Id·Name 조회와 데이터 보관 |
-| TemplateLoader.cs | 전체 JSON 로드·참조 연결, ITemplateDeserializer |
+| `<테이블명><ClassNameSuffix>.cs` | 필드, 반복 목록, 필수 참조 속성 |
+| `Base<ClassNameSuffix>.cs` | `<ClassNameSuffix>Base` 기본 클래스(기본값 BaseTemplate.cs의 TemplateBase). Id·Name과 기본 동작 |
+| `<ClassNameSuffix>Container.cs` | Id·Name 조회와 데이터 보관 |
+| `<ClassNameSuffix>Loader.cs` | 전체 JSON 로드·참조 연결, I<ClassNameSuffix>Deserializer |
 
-소비 프로젝트는 `ITemplateDeserializer`를 구현하고 `TemplateLoader.Load(...)` 후 `TemplateLoader.MakeRefTemplate()`을 호출합니다. enum을 사용하면 문자열 enum 역직렬화도 처리해야 합니다. [생성물 사용 안내](../docs/Usage.ko.md#jsontocsharp-설정과-생성물)를 참고합니다.
+소비 프로젝트는 `ITemplateDeserializer`를 구현하고 `TemplateLoader.Load(...)` 후 `TemplateLoader.InitializeTemplates()`(ClassNameSuffix가 Definition이면 `IDefinitionDeserializer`, `DefinitionLoader.InitializeDefinitions()`)을 호출합니다. enum을 사용하면 문자열 enum 역직렬화도 처리해야 합니다. [생성물 사용 안내](../docs/Usage.ko.md#jsontocsharp-설정과-생성물)를 참고합니다.
 
 ## 주의 사항
 

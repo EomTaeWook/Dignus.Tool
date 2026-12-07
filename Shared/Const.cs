@@ -8,6 +8,8 @@
 
         public const string RefName = "Ref";
 
+        public const string ReferencePropertySuffix = "Reference";
+
         public const string EnumRefFileName = "enumRef.json";
 
         public const string Tab = "    ";

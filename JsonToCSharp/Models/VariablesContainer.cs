@@ -67,7 +67,7 @@ namespace JsonToCSharp.Models
             {
                 var refData = new RefVariable()
                 {
-                    Name = define.Name + Consts.RefName,
+                    Name = define.Name + Consts.ReferencePropertySuffix,
                     RefTemplateName = define.RefTemplate,
                     RefFieldName = define.RefTemplateField,
                     RelateVariables = variables,

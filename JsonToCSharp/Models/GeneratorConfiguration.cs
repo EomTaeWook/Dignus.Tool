@@ -13,6 +13,14 @@ namespace JsonToCSharp.Models
 
         public string LoaderClassName { get; set; }
 
+        public string ClassNameSuffix { get; set; }
+
+        public string BaseClassName { get; set; }
+
+        public string ContainerClassName { get; set; }
+
+        public string DeserializerInterfaceName { get; set; }
+
         public ICSharpTemplateFormat CSharpTemplateFormat { get; set; }
     }
 }
