@@ -227,7 +227,7 @@ enum을 추가·변경하면 정의 프로젝트 빌드와 입력 DLL 갱신을 
 
 대상 Excel도 같은 ReadPath에서 읽혀야 합니다. 도구는 대상 정의와 필드를 확인하고, Required가 TRUE이면 입력값의 존재도 검사합니다. FALSE이면 값의 존재 검사를 건너뜁니다.
 
-JsonToCSharp는 필수 참조 필드에 원래 값과 `<필드명>Ref` 속성을 생성합니다. 기본 연결 코드는 정수 Id 또는 문자열 Name으로 조회하므로 임의의 RefField에 대한 C# 연결까지 지원된다고 가정하지 않습니다. 조건부 참조는 ExcelToJson에서 검사하지만 기본 C# 생성기에서 조건별 참조 속성을 생성하는 경로는 확인되지 않습니다.
+JsonToCSharp는 필수 참조 필드에 원래 값과 `<필드명>Reference` 속성을 생성합니다. 기본 연결 코드는 정수 Id 또는 문자열 Name으로 조회하므로 임의의 RefField에 대한 C# 연결까지 지원된다고 가정하지 않습니다. 조건부 참조는 ExcelToJson에서 검사하지만 기본 C# 생성기에서 조건별 참조 속성을 생성하는 경로는 확인되지 않습니다.
 
 현재 소스의 대소문자 처리와 병합 전 참조 검사 제약은 [주의 사항](#현재-구현의-주의-사항)을 확인합니다.
 
@@ -301,7 +301,7 @@ JsonToCSharp는 필수 참조 필드에 원래 값과 `<필드명>Ref` 속성을
 | Namespace | 생성 네임스페이스 접두사. DataContainer이면 DataContainer.Generated |
 | ProjectPath | 기존 설정에 포함되지만 현재 생성 경로에서는 사용하지 않음 |
 | ClassNameSuffix | 테이블별 클래스·파일 이름 뒤에 붙일 말. 비우거나 생략하면 Template. Definition이면 `<테이블명>Definition`, 기본 클래스는 `DefinitionBase`, 컨테이너는 `DefinitionContainer`, 로더는 `DefinitionLoader`, 인터페이스는 `IDefinitionDeserializer`, 참조 연결은 `LinkDefinitionReferences()`, 로더 초기화는 `InitializeDefinitions()`, 상수는 `InvalidDefinitionId` |
-| CSharpTemplateFormatPath | 기본 형식 사용 시 빈 문자열. 현재 사용자 지정 파일 로딩 문제 있음 |
+| CSharpTemplateFormatPath | [사용자 지정 형식](../JsonToCSharp/README.md#사용자-지정-형식) JSON 경로. 비우거나 생략하면 기본 형식 사용 |
 
 데이터 JSON 자체가 아닌 `ClassDefine/*.json`과 `Ref/enumRef.json`을 읽습니다.
 
@@ -357,7 +357,7 @@ finally {
 
 - Ref 폴더의 기존 파일은 enum 정보 생성 전에 삭제합니다.
 - ClassDefine은 입력에 없는 테이블 파일을 삭제합니다. 병합 입력처럼 Excel은 남아 있는 테이블의 오래된 정의는 남을 수 있습니다.
-- GeneratedPath에서는 생성 대상 템플릿에 해당하지 않는 파일을 삭제하고 공통 생성 파일을 다시 씁니다. 직접 작성한 코드를 넣지 않습니다.
+- JsonToCSharp는 새 파일을 모두 쓴 뒤 GeneratedPath에서 오래된 파일을 정리합니다. 직접 작성한 코드와 사용자 지정 형식 JSON은 별도 폴더에 둡니다.
 - 데이터 JSON 폴더의 오래된 테이블 파일을 자동으로 모두 정리하지는 않습니다.
 
 ## 자주 발생하는 오류
@@ -381,8 +381,7 @@ finally {
 1. **참조 필드 대소문자:** ExcelRowData.GetFieldData는 정의 이름만 소문자로 바꾸고 조회 인자는 그대로 비교합니다. RefField=Name이나 대문자가 포함된 ConditionField는 값 조회가 일치하지 않을 수 있습니다. 반대로 RefField=name만으로 바꾸면 대상 정의 검사에서 Name과 일치하지 않습니다. 설정 예시만 바꿔 해결된다고 볼 수 없습니다.
 2. **병합 전 참조 검사:** Ref=String은 병합 결과가 아닌 원본 String.xlsx에서 값을 찾습니다. 다른 문자열 파일에만 존재하는 값은 병합 목록에 포함했어도 검사에서 통과하지 못할 수 있습니다.
 3. **병합 Name 중복 검사:** 병합 컨테이너에서 Name 중복 조회에 Name 대신 Id를 사용합니다. 병합 전체의 Name 유일성을 이 검사에만 맡기지 않습니다. 원본 파일 내부의 Name 중복 검사는 별도로 존재합니다.
-4. **사용자 지정 C# 형식:** CSharpTemplateFormatPath가 비어 있지 않으면 지정 파일 대신 현재 config.json 경로를 다시 읽습니다. 기본 형식 사용 예시는 이 설정을 비워 둡니다.
-5. **선택 실수형의 빈 값:** float·double의 빈 셀은 false로 치환한 뒤 숫자 파싱을 시도합니다. Required=FALSE여도 빈 실수형이 0으로 출력된다고 가정하지 않습니다.
+4. **선택 실수형의 빈 값:** float·double의 빈 셀은 false로 치환한 뒤 숫자 파싱을 시도합니다. Required=FALSE여도 빈 실수형이 0으로 출력된다고 가정하지 않습니다.
 
 ## ProtocolGenerator
 

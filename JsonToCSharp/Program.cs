@@ -49,7 +49,11 @@ internal class Program
             ICSharpTemplateFormat csharpTemplateFormat;
             if (string.IsNullOrEmpty(config.CSharpTemplateFormatPath) == false)
             {
-                csharpTemplateFormat = JsonHelper.Deserialize<CSharpTemplateFormat>(File.ReadAllText(path));
+                csharpTemplateFormat = JsonHelper.Deserialize<CSharpTemplateFormat>(File.ReadAllText(config.CSharpTemplateFormatPath));
+                if (csharpTemplateFormat == null)
+                {
+                    throw new InvalidDataException($"C# template format is empty: {config.CSharpTemplateFormatPath}");
+                }
             }
             else
             {

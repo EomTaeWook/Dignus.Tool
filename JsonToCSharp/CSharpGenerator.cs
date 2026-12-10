@@ -45,38 +45,43 @@ namespace JsonToCSharp
         }
         public void Generate()
         {
-            var info = new DirectoryInfo(_generatorConfiguration.GeneratedPath);
-            if (info.Exists == false)
-            {
-                info.Create();
-            }
-            var removeFiles = new List<FileInfo>();
-
-            foreach (var file in info.GetFiles())
-            {
-                if (_addedTemplate.ContainsKey(Path.GetFileNameWithoutExtension(file.Name)) == false)
-                {
-                    removeFiles.Add(file);
-                }
-            }
-            foreach (var item in removeFiles)
-            {
-                item.Delete();
-            }
-
-            var baseTemplate = MakeBaseTemplate();
-            ExportGeneratedFile("Base" + _generatorConfiguration.ClassNameSuffix, baseTemplate);
-
-            var templateContainer = MakeTemplateContainer();
-            ExportGeneratedFile(_generatorConfiguration.ContainerClassName, templateContainer);
-
-            foreach (var kv in _addedTemplate)
-            {
-                ExportGeneratedFile(kv.Key, kv.Value);
-            }
-
+            var baseTemplateContent = MakeBaseTemplate();
+            var templateContainerContent = MakeTemplateContainer();
             var loaderContent = MakeTemplateLoader();
-            ExportGeneratedFile(_generatorConfiguration.LoaderClassName, loaderContent);
+
+            var outputDirectory = new DirectoryInfo(_generatorConfiguration.GeneratedPath);
+            if (outputDirectory.Exists == false)
+            {
+                outputDirectory.Create();
+            }
+            var existingFiles = outputDirectory.GetFiles();
+            var fileNameComparer = StringComparer.Ordinal;
+            if (OperatingSystem.IsWindows() == true)
+            {
+                fileNameComparer = StringComparer.OrdinalIgnoreCase;
+            }
+
+            var generatedFileNames = new HashSet<string>(fileNameComparer);
+            generatedFileNames.Add(ExportGeneratedFile("Base" + _generatorConfiguration.ClassNameSuffix, baseTemplateContent));
+            generatedFileNames.Add(ExportGeneratedFile(_generatorConfiguration.ContainerClassName, templateContainerContent));
+            foreach (var template in _addedTemplate)
+            {
+                generatedFileNames.Add(ExportGeneratedFile(template.Key, template.Value));
+            }
+            generatedFileNames.Add(ExportGeneratedFile(_generatorConfiguration.LoaderClassName, loaderContent));
+
+            foreach (var existingFile in existingFiles)
+            {
+                if (generatedFileNames.Contains(existingFile.Name) == true)
+                {
+                    continue;
+                }
+                if (_addedTemplate.ContainsKey(Path.GetFileNameWithoutExtension(existingFile.Name)) == true)
+                {
+                    continue;
+                }
+                existingFile.Delete();
+            }
         }
 
         private string MakeBaseTemplate()
@@ -170,11 +175,13 @@ namespace JsonToCSharp
 
         }
 
-        private void ExportGeneratedFile(string generatedName, string content)
+        private string ExportGeneratedFile(string generatedName, string content)
         {
-            var fullPath = Path.Combine(_generatorConfiguration.GeneratedPath, $"{generatedName}.cs");
+            var fileName = $"{generatedName}.cs";
+            var fullPath = Path.Combine(_generatorConfiguration.GeneratedPath, fileName);
 
             ExportFile(fullPath, content);
+            return fileName;
         }
         private void ExportFile(string fullPath, string content)
         {
